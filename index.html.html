@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CEFR Advanced Test (50 Questions)</title>
+  <style>
+    :root{
+      --primary:#0a66c2; /* blue */
+      --primary-600:#0959a9;
+      --primary-50:#e9f2ff;
+      --bg:#ffffff; /* white */
+      --ink:#0b1a33; /* deep navy for text */
+      --muted:#5b6b82;
+      --ok:#138808;
+      --warn:#cc3300;
+    }
+    html,body{height:100%;}
+    body{font-family: Helvetica, Arial, sans-serif; margin:0; background:linear-gradient(180deg,var(--primary-50),#fff); color:var(--ink);}    
+    .wrap{max-width:1000px; margin:0 auto; padding:24px;}
+    .card{background:var(--bg); border:1px solid #e6eefb; border-radius:16px; box-shadow:0 10px 24px rgba(10,102,194,.08); overflow:hidden}
+    .header{padding:20px 24px; background:linear-gradient(135deg,var(--primary),var(--primary-600)); color:white;}
+    .header h1{margin:0; font-size:24px;}
+    .header p{margin:6px 0 0; opacity:.95}
+    .content{padding:24px;}
+    .row{display:flex; gap:16px; flex-wrap:wrap}
+    .field{flex:1 1 280px;}
+    label{font-size:14px; color:#123; display:block; margin-bottom:6px}
+    input[type=text]{width:100%; padding:12px 14px; border:1px solid #cfe0ff; border-radius:12px; outline:none}
+    input[type=text]:focus{border-color:var(--primary)}
+    button{border:0; padding:12px 16px; border-radius:12px; font-weight:600; cursor:pointer}
+    .btn{background:var(--primary); color:white}
+    .btn:disabled{opacity:.5; cursor:not-allowed}
+    .ghost{background:white; color:var(--primary); border:1px solid var(--primary);}
+    .toolbar{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px}
+    .badge{display:inline-block; background:var(--primary-50); color:var(--primary-600); border:1px solid #cfe0ff; padding:6px 10px; border-radius:999px; font-size:12px;}
+    .progress{height:10px; background:#eaf2ff; border-radius:999px; overflow:hidden}
+    .progress>div{height:100%; background:var(--primary); width:0%}
+    .question{font-size:18px; margin:6px 0 16px;}
+    .options{display:grid; gap:10px}
+    .option{border:1px solid #d9e6ff; padding:12px 14px; border-radius:12px; cursor:pointer; transition:box-shadow .15s, border-color .15s}
+    .option:hover{box-shadow:0 6px 16px rgba(10,102,194,.12)}
+    .option input{margin-right:10px}
+    .nav{display:flex; justify-content:space-between; gap:10px; margin-top:16px}
+    .muted{color:var(--muted); font-size:12px}
+    .panel{background:#f7fbff; border:1px dashed #cfe0ff; padding:14px; border-radius:12px}
+    .hidden{display:none}
+    .passage{white-space:pre-wrap; background:#f4f9ff; border-left:4px solid var(--primary); padding:16px; border-radius:8px}
+    .stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:12px}
+    .stat{background:#f7fbff; border:1px solid #e1edff; padding:12px; border-radius:12px}
+    .correct{color:var(--ok); font-weight:700}
+    .incorrect{color:var(--warn); font-weight:700}
+    .list{max-height:300px; overflow:auto; border:1px solid #eaeef6; border-radius:10px}
+    .list table{width:100%; border-collapse:collapse}
+    .list td, .list th{padding:8px 10px; border-bottom:1px solid #eef3fb; font-size:14px}
+    .center{text-align:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="loginCard">
+      <div class="header">
+        <h1>CEFR Advanced (C1–C2) Diagnostic – 50 Questions</h1>
+        <p>Blue & white interface • 15 minutes • One question at a time • Navigate freely</p>
+      </div>
+      <div class="content">
+        <div class="row">
+          <div class="field"><label for="name">Name</label><input id="name" type="text" placeholder="Your full name" /></div>
+          <div class="field"><label for="inst">Institution</label><input id="inst" type="text" placeholder="School / University / Company" /></div>
+        </div>
+        <p class="muted">Your details appear on the results screen for record-keeping.</p>
+        <button class="btn" id="startBtn">Start Test</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="testCard">
+      <div class="header">
+        <div class="toolbar">
+          <div>
+            <span class="badge" id="who"></span>
+            <span class="badge" id="clock">15:00</span>
+            <span class="badge" id="progressText">Q 1 / 50</span>
+          </div>
+          <div style="flex:1; margin-left:16px">
+            <div class="progress"><div id="bar"></div></div>
+          </div>
+        </div>
+        <p id="sectionHint" style="margin:8px 0 0; font-size:13px; opacity:.95">Answer carefully. You can go back to change answers.</p>
+      </div>
+      <div class="content">
+        <div id="passageBlock" class="hidden">
+          <h3 style="margin-top:0">Reading Passage (for Q41–Q50)</h3>
+          <div class="passage" id="passageText"></div>
+        </div>
+
+        <div class="panel muted" id="instr"></div>
+
+        <div id="qArea">
+          <div id="qText" class="question"></div>
+          <div id="opts" class="options"></div>
+        </div>
+
+        <div class="nav">
+          <button class="ghost" id="prevBtn">◀ Previous</button>
+          <div style="display:flex; gap:8px">
+            <button class="ghost" id="reviewBtn" title="Mark for review">⚑ Mark / Unmark</button>
+            <button class="btn" id="nextBtn">Next ▶</button>
+            <button class="btn hidden" id="submitBtn">Submit Test ✅</button>
+          </div>
+        </div>
+        <p class="muted" id="reviewNote" style="margin-top:8px"></p>
+      </div>
+    </div>
+
+    <div class="card hidden" id="resultCard">
+      <div class="header">
+        <h1>Results & Analysis</h1>
+        <p id="resultName"></p>
+      </div>
+      <div class="content">
+        <div class="stat-grid">
+          <div class="stat"><div>Total Questions</div><div style="font-size:28px;font-weight:800">50</div></div>
+          <div class="stat"><div>Time Taken</div><div id="timeTaken" style="font-size:22px;font-weight:700"></div></div>
+          <div class="stat"><div>Score</div><div id="score" style="font-size:28px;font-weight:800"></div></div>
+          <div class="stat"><div>Percentage</div><div id="pct" style="font-size:22px;font-weight:700"></div></div>
+          <div class="stat"><div>Banded Analysis</div>
+            <ul style="margin:8px 0 0 16px; padding:0">
+              <li id="gStat">Grammar: –</li>
+              <li id="vStat">Vocabulary: –</li>
+              <li id="sStat">Structure & Phrases: –</li>
+              <li id="rStat">Reading: –</li>
+            </ul>
+          </div>
+        </div>
+        <h3>Review</h3>
+        <div class="list">
+          <table id="reviewTable">
+            <thead><tr><th>#</th><th>Question</th><th>Your Answer</th><th>Correct</th><th>Result</th><th>Category</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  /*** DATA ***/
+  const passage = (
+`In an age saturated with metrics, we often mistake what is visible for what is valuable. \n
+Polished dashboards claim omniscience, yet they omit the stubborn texture of lived experience. \n
+Innovation rarely announces itself in tidy increments; it stutters, doubles back, and emerges askew. \n
+Teams that tolerate productive dissent tend to uncover what unanimity politely ignores. \n
+Still, dissent without discipline decays into spectacle, and spectacle is allergic to accountability. \n
+The most resilient systems cultivate slack on purpose: spare capacity is not waste but insurance. \n
+Likewise, expertise is less a castle than a bridge—useful only insofar as it invites crossing. \n
+We lionize speed, but endurance moves civilizations; urgency is a spice, not a staple. \n
+When incentives eclipse purpose, even the diligent begin to sand down their standards. \n
+A culture that measures only what it can count soon forgets what it ought to cherish.`);
+
+  // Questions 1–40: mix of grammar, vocabulary, sentence structure, idioms, phrases/clauses
+  // Each item: {id, text, options:[], answer: index, category}
+  const Q = [
+    {id:1, text:"Choose the sentence with correct subject–verb agreement:", options:[
+      "Neither the data nor the analysis support your claim.",
+      "Neither the data nor the analysis supports your claim.",
+      "Neither the data nor the analyses supports your claim.",
+      "Neither the data nor the analysis are supporting your claim."], answer:1, category:"grammar"},
+    {id:2, text:"Fill in the blank: Had she ____ the risks, she would never have signed the contract.", options:["foreseen","forsee","foresaw","foresee"], answer:0, category:"grammar"},
+    {id:3, text:"Identify the best paraphrase: ‘He spoke as though the outcome were a foregone conclusion.’", options:[
+      "He insisted the result had been predetermined.",
+      "He claimed the result will be predictable.",
+      "He said the result is conclusively foregone.",
+      "He argued the result might be decided later."], answer:0, category:"vocab"},
+    {id:4, text:"Choose the most concise, grammatical sentence:", options:[
+      "The reason why we postponed was because of the weather conditions.",
+      "We postponed due to the weather.",
+      "We postponed on account of the reason of the weather.",
+      "The weather being the reason for postponement, we postponed."], answer:1, category:"structure"},
+    {id:5, text:"Insert the best linking word: ‘The proposal is ambitious; ____, it is achievable with careful staging.’", options:["nevertheless","moreover","consequently","alternatively"], answer:0, category:"structure"},
+    {id:6, text:"Choose the correct conditional:", options:[
+      "If he listened more, he will make fewer mistakes.",
+      "If he had listened more, he would have made fewer mistakes.",
+      "If he listens more, he would make fewer mistakes.",
+      "If he was listening more, he made fewer mistakes."], answer:1, category:"grammar"},
+    {id:7, text:"Pick the precise word: ‘Her explanation was so ____ that even experts felt enlightened.’", options:["pellucid","pallid","plangent","perfidious"], answer:0, category:"vocab"},
+    {id:8, text:"Choose the sentence that properly uses a restrictive relative clause:", options:[
+      "The students, who submitted on time, received feedback first.",
+      "The students who submitted on time received feedback first.",
+      "The students who, submitted on time, received feedback first.",
+      "The students which submitted on time received feedback first."], answer:1, category:"grammar"},
+    {id:9, text:"Idiom: Pick the best completion — ‘He finally decided to ____ and admit the error.’", options:["bite the dust","bite his tongue","bite the bullet","bite off more than he could chew"], answer:2, category:"idiom"},
+    {id:10, text:"Find the sentence with parallel structure:", options:[
+      "She values rigor, clarity, and to be concise.",
+      "She values being rigorous, clarity, and concision.",
+      "She values rigor, clarity, and concision.",
+      "She values to be rigorous, clear, and concision."], answer:2, category:"structure"},
+    {id:11, text:"Choose the correct inversion for emphasis:", options:[
+      "Rarely she had seen such chaos.",
+      "Rarely had she seen such chaos.",
+      "Rarely has she saw such chaos.",
+      "Rarely did she saw such chaos."], answer:1, category:"grammar"},
+    {id:12, text:"Vocabulary nuance: Which is closest to ‘inveigle’ in context ‘to ____ a concession’?", options:["coerce","entice","demand","forestall"], answer:1, category:"vocab"},
+    {id:13, text:"Choose the best punctuation:", options:[
+      "The plan works for one reason: it is simple.",
+      "The plan works for one reason; it is simple.",
+      "The plan works for one reason, it is simple.",
+      "The plan works for one reason—it is, simple."], answer:0, category:"grammar"},
+    {id:14, text:"Clause type: Identify the underlined clause in ‘I agreed, **not because I was convinced**, but out of courtesy.’", options:["adverbial clause of reason","noun clause","relative clause","conditional clause"], answer:0, category:"phrases"},
+    {id:15, text:"Choose the word with the most negative connotation: ‘a ____ attempt at diplomacy.’", options:["candid","canny","clumsy","cunning"], answer:2, category:"vocab"},
+    {id:16, text:"Best order for cohesion:", options:[
+      "Therefore we should act; the evidence is inconclusive.",
+      "Although the evidence is inconclusive, we should act.",
+      "Because we should act, the evidence is inconclusive.",
+      "We should act, despite of the evidence being inconclusive."], answer:1, category:"structure"},
+    {id:17, text:"Choose the correct tense/voice:", options:[
+      "By 2030, the guidelines will have been revised twice.",
+      "By 2030, the guidelines will be revised twice.",
+      "By 2030, the guidelines had been revised twice.",
+      "By 2030, the guidelines have been revised twice."], answer:0, category:"grammar"},
+    {id:18, text:"Choose the precise collocation:", options:[
+      "mitigate the problem","ameliorate the risk","mitigate the risk","attenuate the responsibility"], answer:2, category:"vocab"},
+    {id:19, text:"Identify the sentence that avoids a dangling modifier:", options:[
+      "Walking down the corridor, the deadline loomed closer.",
+      "While walking down the corridor, I felt the deadline looming closer.",
+      "Walking down the corridor, the report was finished.",
+      "Walking down the corridor, anxiety increased deadlines."], answer:1, category:"structure"},
+    {id:20, text:"Pick the correct article use:", options:[
+      "She plays the piano with an ease that inspires.",
+      "She plays piano with the ease that inspires.",
+      "She plays a piano with ease that inspires.",
+      "She plays the piano with ease that inspires."], answer:3, category:"grammar"},
+    {id:21, text:"Choose the accurate preposition:", options:["enamoured by","enamoured to","enamoured with","enamoured at"], answer:2, category:"grammar"},
+    {id:22, text:"Pick the closest meaning to ‘assiduous’:", options:["careless","diligent","hasty","capricious"], answer:1, category:"vocab"},
+    {id:23, text:"Sentence transformation (cleft): ‘I admired her persistence.’ → The thing ____ was her persistence.", options:["what I admired","that I admire","I admired","I admired most"], answer:0, category:"structure"},
+    {id:24, text:"Idiom: Choose the best option — ‘They’re skating on ____ with those expense claims.’", options:["thin ice","broken glass","soft ground","tight rope"], answer:0, category:"idiom"},
+    {id:25, text:"Choose the properly punctuated non-restrictive relative clause:", options:[
+      "Our CTO who joined last year introduced zero‑downtime releases.",
+      "Our CTO, who joined last year, introduced zero‑downtime releases.",
+      "Our CTO—which joined last year—introduced zero‑downtime releases.",
+      "Our CTO who, joined last year, introduced zero‑downtime releases."], answer:1, category:"grammar"},
+    {id:26, text:"Choose the correct reported speech:", options:[
+      "He said he is leaving the next day.",
+      "He said he was leaving the next day.",
+      "He said he left the next day.",
+      "He says he was leaving the next day."], answer:1, category:"grammar"},
+    {id:27, text:"Vocabulary: The closest opposite of ‘sporadic’:", options:["fitful","intermittent","scattered","incessant"], answer:3, category:"vocab"},
+    {id:28, text:"Choose the most natural phrasal verb:", options:["flesh out an idea","carve out an idea","chip out an idea","phase out an idea"], answer:0, category:"phrases"},
+    {id:29, text:"Select the sentence free of comma splice:", options:[
+      "The team was exhausted, however they continued.",
+      "The team was exhausted; however, they continued.",
+      "The team was exhausted, they continued anyway.",
+      "Exhausted, the team, continued; they persisted."], answer:1, category:"grammar"},
+    {id:30, text:"Choose the precise register:", options:[
+      "The data was kinda messy.",
+      "The dataset exhibited considerable noise.",
+      "The data was a bit all over the place, you know?",
+      "The data be messy."], answer:1, category:"vocab"},
+    {id:31, text:"Clause function: In ‘What she proposed surprised us,’ the underlined part is a…", options:["relative clause","noun clause (subject)","adjective clause","adverbial clause"], answer:1, category:"phrases"},
+    {id:32, text:"Choose the correct negative inversion:", options:[
+      "Not only he missed the flight, but he also lost his passport.",
+      "Not only did he miss the flight, but he also lost his passport.",
+      "Not only missed he the flight, but also he lost his passport.",
+      "Not only did he missed the flight, but he also lost his passport."], answer:1, category:"grammar"},
+    {id:33, text:"Vocabulary nuance: Choose the best fit for ‘mercenary’ in context.", options:[
+      "Her motives were disinterested and generous.",
+      "Her motives were largely pecuniary.",
+      "Her motives were indecisive and timid.",
+      "Her motives were visionary and daring."], answer:1, category:"vocab"},
+    {id:34, text:"Identify the correctly placed adverb:", options:[
+      "She only found the answer after midnight.",
+      "Only she found the answer after midnight (no one else did).",
+      "She found the answer only after midnight (not earlier).",
+      "She found only the answer after midnight (nothing else)."], answer:2, category:"structure"},
+    {id:35, text:"Choose the correct ellipsis:", options:[
+      "He can play the violin, and she the piano.",
+      "He can play the violin, and she can the piano.",
+      "He can play the violin, and she can play piano the.",
+      "He can play violin the, and she the piano."], answer:0, category:"grammar"},
+    {id:36, text:"Idiom/Metaphor: Best completion — ‘Their plan is a house of ____.’", options:["cards","stones","iron","windows"], answer:0, category:"idiom"},
+    {id:37, text:"Register & tone: Choose the most diplomatic refusal:", options:[
+      "That’s a terrible idea; we’d be foolish to try.",
+      "I see the appeal, but I’m not convinced it aligns with our goals just yet.",
+      "No.",
+      "This is categorically unacceptable."], answer:1, category:"vocab"},
+    {id:38, text:"Choose the correct comparative structure:", options:[
+      "This year’s revenue is higher to last year’s.",
+      "This year’s revenue is higher than last year’s.",
+      "This year’s revenue is more high than last year’s.",
+      "This year’s revenue is as higher as last year’s."], answer:1, category:"grammar"},
+    {id:39, text:"Best cohesion device:", options:[
+      "The device failed. Hence, nevertheless, we replaced it.",
+      "The device failed; nevertheless, we replaced it.",
+      "The device failed, therefore, we replaced it.",
+      "The device failed; so, nevertheless we replaced it."], answer:1, category:"structure"},
+    {id:40, text:"Identify the correct use of the subjunctive:", options:[
+      "It is vital that he is on time.",
+      "It is vital that he be on time.",
+      "It is vital that he was on time.",
+      "It is vital he to be on time."], answer:1, category:"grammar"},
+
+    // 41–50 Reading based on the passage
+    {id:41, text:"Main claim: The passage primarily argues that…", options:[
+      "Speed is preferable to endurance in modern systems.",
+      "Visible metrics can obscure deeper values and realities.",
+      "Expertise should be kept exclusive to maintain standards.",
+      "Spectacle is essential for accountability."], answer:1, category:"reading"},
+    {id:42, text:"Inference: ‘Polished dashboards claim omniscience’ implies that dashboards…", options:[
+      "contain explicit lies by design.",
+      "can foster unwarranted confidence in completeness.",
+      "are illegal in regulated industries.",
+      "are always superior to narrative reports."], answer:1, category:"reading"},
+    {id:43, text:"According to the passage, dissent is valuable when…", options:[
+      "it is frequent and theatrical.",
+      "it replaces accountability.",
+      "it is disciplined and productive.",
+      "it silences unanimity."], answer:2, category:"reading"},
+    {id:44, text:"Meaning: ‘Slack’ is presented as…", options:[
+      "avoidable waste in efficient systems.",
+      "a liability that encourages laziness.",
+      "intentional spare capacity that builds resilience.",
+      "a metric for employee engagement."], answer:2, category:"reading"},
+    {id:45, text:"Author’s attitude to expertise is best captured by…", options:[
+      "Expertise is a castle: it must be defended.",
+      "Expertise is a bridge: it enables exchange.",
+      "Expertise is obsolete: it impedes progress.",
+      "Expertise is entertainment: it draws a crowd."], answer:1, category:"reading"},
+    {id:46, text:"Tone: The phrase ‘we lionize speed, but endurance moves civilizations’ suggests…", options:[
+      "speed is a spice; endurance a staple.",
+      "endurance is unnecessary in modernity.",
+      "speed guarantees accountability.",
+      "endurance undermines purpose."], answer:0, category:"reading"},
+    {id:47, text:"Logic: Which sentence best restates the point about incentives and purpose?", options:[
+      "Incentives eliminate the need for standards.",
+      "When incentives overshadow purpose, quality erodes even among diligent people.",
+      "Purpose is irrelevant if incentives are strong enough.",
+      "Standards improve when incentives become central."], answer:1, category:"reading"},
+    {id:48, text:"Structure: Which statement best captures the passage’s structure?", options:[
+      "A chronological account of a company’s growth.",
+      "A series of aphoristic claims that qualify and balance each other.",
+      "A set of instructions for dashboard design.",
+      "A narrative about a failed innovation project."], answer:1, category:"reading"},
+    {id:49, text:"Vocabulary in context: ‘spectacle is allergic to accountability’ suggests that spectacle…", options:[
+      "thrives when responsibility is clear.",
+      "tends to avoid sustained scrutiny and responsibility.",
+      "is required for responsible governance.",
+      "improves discipline in dissent."], answer:1, category:"reading"},
+    {id:50, text:"Synthesis: Which conclusion aligns with the passage?", options:[
+      "What cannot be measured does not matter.",
+      "Healthy cultures value only speed and incentives.",
+      "Overreliance on metrics can distort priorities; resilience requires judgment beyond numbers.",
+      "Slack should be eliminated to cut costs."], answer:2, category:"reading"}
+  ];
+
+  /*** STATE ***/
+  let current = 1;
+  let answers = new Array(50).fill(null); // stores option index
+  let marked = new Set();
+  let startTime = null;
+  let timerId = null;
+  const DURATION = 15*60; // 15 minutes in seconds
+
+  /*** ELEMENTS ***/
+  const loginCard = document.getElementById('loginCard');
+  const testCard = document.getElementById('testCard');
+  const resultCard = document.getElementById('resultCard');
+  const startBtn = document.getElementById('startBtn');
+  const who = document.getElementById('who');
+  const clock = document.getElementById('clock');
+  const progressText = document.getElementById('progressText');
+  const bar = document.getElementById('bar');
+  const qText = document.getElementById('qText');
+  const opts = document.getElementById('opts');
+  const nextBtn = document.getElementById('nextBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const submitBtn = document.getElementById('submitBtn');
+  const instr = document.getElementById('instr');
+  const reviewBtn = document.getElementById('reviewBtn');
+  const reviewNote = document.getElementById('reviewNote');
+  const passageBlock = document.getElementById('passageBlock');
+  const passageText = document.getElementById('passageText');
+
+  const resultName = document.getElementById('resultName');
+  const timeTaken = document.getElementById('timeTaken');
+  const scoreEl = document.getElementById('score');
+  const pctEl = document.getElementById('pct');
+  const gStat = document.getElementById('gStat');
+  const vStat = document.getElementById('vStat');
+  const sStat = document.getElementById('sStat');
+  const rStat = document.getElementById('rStat');
+  const reviewTableBody = document.querySelector('#reviewTable tbody');
+  const sectionHint = document.getElementById('sectionHint');
+
+  function fmtTime(sec){
+    const m = Math.floor(sec/60).toString().padStart(2,'0');
+    const s = Math.floor(sec%60).toString().padStart(2,'0');
+    return `${m}:${s}`;
+  }
+
+  function updateTimer(){
+    const elapsed = Math.floor((Date.now()-startTime)/1000);
+    const remain = Math.max(0, DURATION - elapsed);
+    clock.textContent = fmtTime(remain);
+    if(remain<=0){
+      clearInterval(timerId);
+      autoSubmit();
+    }
+  }
+
+  function startTimer(){
+    startTime = Date.now();
+    timerId = setInterval(updateTimer, 250);
+    updateTimer();
+  }
+
+  function setProgress(){
+    progressText.textContent = `Q ${current} / 50`;
+    bar.style.width = `${(current-1)/49*100}%`;
+  }
+
+  function setInstructions(){
+    if(current<=40){
+      instr.textContent = "Section A (Q1–40): Grammar, Vocabulary, Idioms, Sentence Structure, Phrases & Clauses.";
+    } else {
+      instr.textContent = "Section B (Q41–50): Read the passage below and answer the comprehension questions.";
+    }
+  }
+
+  function renderQuestion(){
+    setProgress();
+    setInstructions();
+
+    // Passage visibility after Q40
+    if(current>=41){
+      passageBlock.classList.remove('hidden');
+      passageText.textContent = passage;
+      sectionHint.textContent = "The passage is shown for questions 41–50.";
+    } else {
+      passageBlock.classList.add('hidden');
+      sectionHint.textContent = "Answer carefully. You can go back to change answers.";
+    }
+
+    const item = Q[current-1];
+    qText.textContent = `${item.id}. ${item.text}`;
+
+    // Render options
+    opts.innerHTML = '';
+    item.options.forEach((opt, idx)=>{
+      const id = `q${item.id}_o${idx}`;
+      const div = document.createElement('label');
+      div.className = 'option';
+      div.innerHTML = `<input type="radio" name="q${item.id}" id="${id}" ${answers[item.id-1]===idx?'checked':''}/> ${opt}`;
+      div.addEventListener('click',()=>{
+        answers[item.id-1] = idx;
+        // persist selection even if clicking label text
+        const r = div.querySelector('input');
+        r.checked = true;
+        updateReviewNote();
+      });
+      opts.appendChild(div);
+    });
+
+    // Nav buttons
+    prevBtn.disabled = current===1;
+    nextBtn.classList.remove('hidden');
+    submitBtn.classList.add('hidden');
+    if(current===50){
+      nextBtn.classList.add('hidden');
+      submitBtn.classList.remove('hidden');
+    }
+
+    updateReviewNote();
+  }
+
+  function updateReviewNote(){
+    const isMarked = marked.has(current);
+    const ans = answers[current-1];
+    const status = ans==null ? 'Unanswered' : 'Answered';
+    reviewNote.textContent = `${status}${isMarked ? ' • Marked for review' : ''}`;
+  }
+
+  function next(){
+    if(current<50){ current++; renderQuestion(); }
+  }
+  function prev(){
+    if(current>1){ current--; renderQuestion(); }
+  }
+
+  function computeResults(){
+    let correct=0;
+    const byCat = {grammar:{t:0,c:0}, vocab:{t:0,c:0}, structure:{t:0,c:0}, idiom:{t:0,c:0}, phrases:{t:0,c:0}, reading:{t:0,c:0}};
+
+    Q.forEach((q,i)=>{
+      const ok = answers[i]===q.answer;
+      if(ok) correct++;
+      if(!byCat[q.category]) byCat[q.category]={t:0,c:0};
+      byCat[q.category].t++;
+      byCat[q.category].c += ok?1:0;
+    });
+
+    return {correct, byCat};
+  }
+
+  function showResults(auto=false){
+    clearInterval(timerId);
+    testCard.classList.add('hidden');
+    resultCard.classList.remove('hidden');
+
+    const elapsed = Math.min(DURATION, Math.floor((Date.now()-startTime)/1000));
+    const mm = Math.floor(elapsed/60).toString().padStart(2,'0');
+    const ss = (elapsed%60).toString().padStart(2,'0');
+    timeTaken.textContent = `${mm}:${ss}` + (auto?" (Auto‑submitted)":"");
+
+    const {correct, byCat} = computeResults();
+    scoreEl.textContent = `${correct} / 50`;
+    const pct = Math.round((correct/50)*100);
+    pctEl.textContent = pct+"%";
+
+    function fmt(b){return `${b.c} / ${b.t} (${Math.round(b.c/b.t*100)}%)`}
+    gStat.textContent = `Grammar: ${fmt(byCat.grammar)}`;
+    vStat.textContent = `Vocabulary: ${fmt(byCat.vocab)}`;
+    sStat.textContent = `Structure & Phrases: ${fmt({t: (byCat.structure?.t||0)+(byCat.phrases?.t||0), c: (byCat.structure?.c||0)+(byCat.phrases?.c||0)})}`;
+    rStat.textContent = `Reading: ${fmt(byCat.reading)}`;
+
+    // Table
+    reviewTableBody.innerHTML = '';
+    Q.forEach((q,i)=>{
+      const tr = document.createElement('tr');
+      const your = answers[i]==null? '—' : String.fromCharCode(65+answers[i]);
+      const corr = String.fromCharCode(65+q.answer);
+      tr.innerHTML = `<td>${q.id}</td><td>${q.text.replace(/<[^>]+>/g,'')}</td><td class="center">${your}</td><td class="center">${corr}</td><td class="center">${answers[i]===q.answer?'<span class="correct">✔</span>':'<span class="incorrect">✖</span>'}</td><td>${q.category}</td>`;
+      reviewTableBody.appendChild(tr);
+    });
+
+    // Name & institution
+    const name = document.getElementById('name').value.trim()||'Candidate';
+    const inst = document.getElementById('inst').value.trim();
+    resultName.textContent = `${name}${inst? ' • '+inst: ''}`;
+  }
+
+  function submit(){
+    showResults(false);
+  }
+
+  function autoSubmit(){
+    showResults(true);
+  }
+
+  /*** EVENTS ***/
+  startBtn.addEventListener('click',()=>{
+    const name = document.getElementById('name').value.trim();
+    const inst = document.getElementById('inst').value.trim();
+    if(!name || !inst){
+      alert('Please enter both Name and Institution to begin.');
+      return;
+    }
+    who.textContent = `${name} • ${inst}`;
+
+    loginCard.classList.add('hidden');
+    testCard.classList.remove('hidden');
+    current = 1;
+    renderQuestion();
+    startTimer();
+  });
+
+  nextBtn.addEventListener('click', next);
+  prevBtn.addEventListener('click', prev);
+  submitBtn.addEventListener('click', submit);
+
+  reviewBtn.addEventListener('click',()=>{
+    if(marked.has(current)) marked.delete(current); else marked.add(current);
+    updateReviewNote();
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown',(e)=>{
+    if(testCard.classList.contains('hidden')) return;
+    if(e.key==='ArrowRight') next();
+    if(e.key==='ArrowLeft') prev();
+  });
+
+  </script>
+</body>
+</html>
